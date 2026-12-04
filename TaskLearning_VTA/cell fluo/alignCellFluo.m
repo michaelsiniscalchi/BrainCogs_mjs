@@ -22,10 +22,9 @@ function aligned = alignCellFluo( cells, eventTimes, params )
 dFF = cell2mat(cells.dFF');
 t = cells.t; %Abbreviate
 dt = mean(diff(t),'omitnan'); %Use mean dt
-rel_idx = round(params.timeWindow(1)/dt) : round(params.timeWindow(end)/dt); %In number of samples
+rel_idx = ceil(params.timeWindow(1)/dt) : floor(params.timeWindow(end)/dt); %In number of samples
 
 events = fieldnames(eventTimes);
-% events = "start"; %**DEVO**
 for i = 1:numel(events)
     event_times = [eventTimes.(events{i})]'; %Event times as column vector
     idx = NaN(numel(event_times),numel(rel_idx)); %Indices for all frames in row corresponding to each event
@@ -58,4 +57,11 @@ for i = 1:numel(events)
     end
     aligned.frameDelay.(events{i}) = frameDelay;
 end
-aligned.t = rel_idx * dt; %Time relative to specified event
+%Store approx time relative to specified event
+aligned.t = rel_idx * dt; 
+
+% %Optional: Snap first and last values to the edges of the specified time window; 
+% %only necessary if dt calculated from mean interframe interval is overestimated (on scale of ms)
+% %Alternative solution implimented above: use ceil and floor of relIdx = win/dt at edges
+% aligned.t(1) = max(aligned.t(1), params.timeWindow(1)); 
+% aligned.t(end) = min(aligned.t(end), params.timeWindow(2));
