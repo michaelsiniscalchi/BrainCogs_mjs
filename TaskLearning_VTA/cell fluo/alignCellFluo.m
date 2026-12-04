@@ -22,7 +22,7 @@ function aligned = alignCellFluo( cells, eventTimes, params )
 dFF = cell2mat(cells.dFF');
 t = cells.t; %Abbreviate
 dt = mean(diff(t),'omitnan'); %Use mean dt
-rel_idx = ceil(params.timeWindow(1)/dt) : floor(params.timeWindow(end)/dt); %In number of samples
+rel_idx = round(params.timeWindow(1)/dt) : round(params.timeWindow(end)/dt); %In number of samples
 
 events = fieldnames(eventTimes);
 for i = 1:numel(events)
@@ -59,9 +59,14 @@ for i = 1:numel(events)
 end
 %Store approx time relative to specified event
 aligned.t = rel_idx * dt; 
+aligned.t(1) = round(aligned.t(1)); 
+aligned.t(end) = round(aligned.t(end));
 
-% %Optional: Snap first and last values to the edges of the specified time window; 
-% %only necessary if dt calculated from mean interframe interval is overestimated (on scale of ms)
-% %Alternative solution implimented above: use ceil and floor of relIdx = win/dt at edges
+
+%Round first and last values to the edges of the specified time window; 
+%only necessary if dt calculated from mean interframe interval is overestimated (on scale of ms)
+%Alternative solution: use ceil and floor of relIdx = win/dt at edges;
+%however, slightly different numbers of samples per window may result across sessions
+%Alt Method 2: Snap to edges
 % aligned.t(1) = max(aligned.t(1), params.timeWindow(1)); 
 % aligned.t(end) = min(aligned.t(end), params.timeWindow(2));
