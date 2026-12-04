@@ -21,7 +21,7 @@ function aligned = alignCellFluo( cells, eventTimes, params )
 % Get nearest time index for each event time
 dFF = cell2mat(cells.dFF');
 t = cells.t; %Abbreviate
-dt = mean(diff(t),'omitnan'); %Use mean dt
+dt = round(mean(diff(t),'omitnan'), 4); %Use mean dt, rounded to nearest 0.1 ms
 rel_idx = round(params.timeWindow(1)/dt) : round(params.timeWindow(end)/dt); %In number of samples
 
 events = fieldnames(eventTimes);
