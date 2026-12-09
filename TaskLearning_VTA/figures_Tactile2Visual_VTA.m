@@ -110,7 +110,6 @@ if figures.trial_average_dFF
         
         %Save figure for each cell plotting all specified valid comparisons
         comparisons = unique([params.figs.bootAvg.panels.comparison],'stable');
-        % comparisons = ["cueRegion-puffCount", "cueRegion-towerCount"];%DEVO
         for j = 1:numel(comparisons)
             %Isolate set of panels for each figure
             panelIdx = find([params.figs.bootAvg.panels.comparison]==comparisons(j));
