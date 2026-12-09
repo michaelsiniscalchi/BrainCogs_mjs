@@ -12,7 +12,7 @@ for i = 1:numel(Img)
         trial_subset = trial_subset(~ismember(trial_subset,["t","position"]));
         for ts = trial_subset'
             cells = Img(i).bootAvg.(tr).(ts).cells; %abbreviate
-            bootFields = fieldnames(cells);
+            bootFields = string(fieldnames(cells));
             bootAvg.(tr).(ts).cells(numel(bootAvg.cellIDs)).sessions(numel(Img)) =...
                 cell2struct(cell(size(bootFields)), bootFields); %Initialize
             %Copy data from each cellID into struct           
@@ -22,8 +22,16 @@ for i = 1:numel(Img)
             end
             %If cellID not present in session, init each field with NaN placeholder
             for idx = find(~ismember(bootAvg.cellIDs, Img(i).cellID))'
+                %Initialize as scalar NaN
                 bootAvg.(tr).(ts).cells(idx).sessions(i) =... 
                     cell2struct(repmat({nan}, size(bootFields)), bootFields);
+                %Double-row matrices
+                fields = bootFields(~cellfun(@isempty, regexp(bootFields,'CI','once')));
+                for f = fields'
+                     bootAvg.(tr).(ts).cells(idx).sessions(i).(f) = [NaN; NaN];
+                end
+                %Subset label
+                bootAvg.(tr).(ts).cells(idx).sessions(i).subset_label = ts;
             end
         end
     end
