@@ -53,6 +53,9 @@ figures.heatmap_modulation_idx              = false;  %Heatmap of selectivity id
 figures.summary_neuroBehCorr            = false; %Neurobehavioral correlates
 figures.summary_population_nbCorr       = false; %Summaries across cells, by subject
 figures.summary_behavior                = false; %Summary of descriptive stats, eg, nTrials and {trials2crit, pErr, oErr} for each rule
+figures.summary_bootAvg                 = false; %Requires options.figures.trial_avg_dFF = true;
+figures.summary_bootAvg_longitudinal    = false; 
+figures.summary_timeAvg_longitudinal    = false; 
 figures.summary_selectivity_heatmap     = false; %Heatmap of time- or position-locked selectivity
 figures.summary_selectivity_histogram   = false; %Histogram of time-locked selectivity
 figures.summary_modulation				= false; %Box/line plots of selectivity results grouped by rule/learning stage for comparison
@@ -114,6 +117,7 @@ mat_file.results.encoding       = @(idx, mdlName) fullfile(dirs.results, expData
 mat_file.results.encoding_cell  = @(idx, mdlName, cellID) fullfile(dirs.results, expData(idx).sub_dir,...
                                     strjoin(['encodingMdl-', mdlName, '-cell', cellID, '.mat'], ''));
 %Aggregated by subject
+mat_file.summary.imgBehavior        = @(subjID) fullfile(dirs.summary, subjID, 'imgBehavior.mat'); %Behavior from imaging sessions
 mat_file.summary.behavior       = @(subjID) fullfile(dirs.summary, subjID, 'behavior.mat');
 mat_file.summary.trialAvgFluo    = @(subjID) fullfile(dirs.summary, subjID, 'trialAvgFluo.mat');
 mat_file.summary.psyTrack        = @(subjID) fullfile(dirs.summary, subjID, 'psyTrack.mat');
@@ -232,42 +236,72 @@ params.figs.kinematicAvg = struct(...
 %% FIGURE: Single-unit encoding model
 
 params.figs.encoding.panels = specEncodingPanels( params.figs ); %For observed vs. predicted dF/F
+
 params.figs.encoding.panels_contrast = specEncodingPanels_contrast( params.figs ); %left-cue vs. right-cue, etc
 
-%% FIGURE: Summary, behavior vs. imaging/encoding across sessions
-P.panels = spec_behEncodingPanels(params.figs.all.colors);
-P.minNumSessions = 5;
-params.figs.summaryLongitudinalImgBeh = P;
+%% SUMMARY FIGURE: Trial-Averaged dF/F
+params.figs.summary_performance = struct(...
+    'markerSize', 5,...
+    'omitShaping', true);
 
-%% FIGURE: MODULATION INDEX: CHOICE, OUTCOME, AND RULE
+%% SUMMARY FIGURE: Trial-Averaged dF/F
+%Panel specification
+P = specBootAvgPanels_plt( params.figs );
+comparisons = [...
+    "start-priorOutcome",...
+    "cue-modality",...
+    "puff-side",...
+    "tower-side",...
+    "outcome",...
+    "outcome-priorOutcome",...
+    ];
+   
+%     
+P = P(ismember([P.comparison], comparisons));
+[P.gridSize] = deal([5,7]); %General grid layout
+[P([P.comparison]=="cue-region").gridSize] = deal([6,1]); %Specify for figs with multiple subplots
+[P.yLabel] = deal("Cell. fluo. (dF/F)");
+params.figs.summaryBootAvg.panels = P;
+%Additional params
+params.figs.summaryBootAvg.tickLabelFormat = '%.2f';
+params.figs.summaryBootAvg.lineWidth = 0.5;
+params.figs.summaryBootAvg.fontSize = 6;
+clearvars P
 
-% Heatmaps
-params.figs.mod_heatmap.fig_type        = 'heatmap';
-params.figs.mod_heatmap.xLabel          = 'Time from sound cue (s)';  % XLabel
-params.figs.mod_heatmap.yLabel          = 'Cell ID (sorted)';
-params.figs.mod_heatmap.datatips        = true;  %Draw line with datatips for cell/exp ID
+%Summary by cell (longitudinal layout)
+params.figs.summaryBootAvgLongitudinal = params.figs.summaryBootAvg; %Copy summary boot fig params
+P = specBootAvgPanels_plt( params.figs ); %Get panels
+% comparisons = ["cueRegion-priorOutcome", "cueRegion-outcome", "cueRegion-puffSide", "cueRegion-towerSide", "cueRegion-zeroCues-cueType"];
+comparisons = [...
+    "start-priorOutcome",...
+    "cue-modality",...
+    "puff-side",...
+    "tower-side",...
+    "outcome",...
+    "outcome-priorOutcome",...
+    "expected-unexpected-reward",...
+    ];
+  
+P = P(ismember([P.comparison], comparisons));
+[P.gridSize] = deal([3,5]); %General grid layout
+[P.yLabel] = deal("Cell. fluo. (dF/F)");
+params.figs.summaryBootAvgLongitudinal.panels = P;
+%Other settings
+params.figs.summaryBootAvgLongitudinal.minNumSessions = 3; %Minimum number of tracked sessions
+clearvars P
 
-params.figs.mod_heatmap.choice_sound.cmap     = flipud(cbrewer('div', 'RdBu', 256));  %[colormap]=cbrewer(ctype, cname, ncol, interp_method)
-params.figs.mod_heatmap.choice_sound.color    = c(4,:);  %[colormap]=cbrewer(ctype, cname, ncol, interp_method)
+%Summary Figure: time-averaged dF/F compared across trigger/trialType combinations
+P = rmfield(params.figs.summaryBootAvgLongitudinal, "panels");
+P.lineWidth = 2;
+P.shadeAlpha = 0.1;
+P.shadeOffset = 0.5;
+P.fontSize = 14;
 
-params.figs.mod_heatmap.choice_action.cmap     = flipud(cbrewer('div', 'RdBu', 256));  %[colormap]=cbrewer(ctype, cname, ncol, interp_method)
-params.figs.mod_heatmap.choice_action.color    = c(4,:);  %[colormap]=cbrewer(ctype, cname, ncol, interp_method)
+i=1;
+P.comparisons(i).title      = "Cue vs. Reward Response Across Sessions"; 
+P.comparisons(i).name       = "csPlus-reward"; 
+P.comparisons(i).trigger    = ["firstCue", "outcome"]; %remember to specify trialType=csPlus_rewarded for both cue and outcome response analysis
+P.comparisons(i).trialType  = ["csPlus", "rewarded_csPlus"]; %temp
+P.comparisons(i).colors     = {colors.data, colors.rewarded}; %temp
 
-params.figs.mod_heatmap.prior_choice.cmap     = flipud(cbrewer('div', 'RdBu', 256));  %[colormap]=cbrewer(ctype, cname, ncol, interp_method)
-params.figs.mod_heatmap.prior_choice.color    = c(4,:);  %[colormap]=cbrewer(ctype, cname, ncol, interp_method)
-
-params.figs.mod_heatmap.outcome.cmap    = cbrewer('div', 'PiYG', 256);
-params.figs.mod_heatmap.outcome.color   = c(3,:);
-
-params.figs.mod_heatmap.prior_outcome.cmap    = cbrewer('div', 'PiYG', 256);
-params.figs.mod_heatmap.prior_outcome.color   = c(3,:);
-
-params.figs.mod_heatmap.rule_SL.cmap    = [flipud(cbrewer('seq','Reds',128));cbrewer('seq','Greys',128)];
-params.figs.mod_heatmap.rule_SL.color   = c(1,:);
-
-params.figs.mod_heatmap.rule_SR.cmap    = [flipud(cbrewer('seq','Blues',128));cbrewer('seq','Greys',128)];
-params.figs.mod_heatmap.rule_SR.color   = c(2,:);
-
-
-
-
+params.figs.summaryTimeAvgLongitudinal = P; 

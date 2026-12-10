@@ -87,6 +87,15 @@ for i=1:numel(panels)
     if x_Low<0
         plot(ax(i),[0 0],ax(i).YLim,'k:', 'LineWidth', lineWidth);
     end
+
+    % Shade interval, if specified
+    if isfield(panels(i),'shadeWindow') && ~isempty(panels(i).shadeWindow)
+        w = panels(i).shadeWindow;
+        shade(i) = fill(ax(i), [w(1),w(1),w(2),w(2)],...
+            [ax(i).YLim(1), ax(i).YLim(2), ax(i).YLim(2), ax(i).YLim(1)], panels(i).shadeColor,...
+            'FaceAlpha',0.2,'EdgeColor','none');
+        uistack(shade(i), 'bottom');
+    end
 end
 
 % YLabel for panel 1
