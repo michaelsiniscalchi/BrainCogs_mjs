@@ -17,6 +17,7 @@ calculate.encoding_stats            = false; %Stats, eg pValues for each regress
 
 %% SUMMARIZE RESULTS
 summarize.behavior                  = false;
+summarize.imaging                   = false;
 summarize.trialAvgFluo              = false;
 summarize.encoding                  = false;
 summarize.pickle2mat                = false;
@@ -56,6 +57,7 @@ figures.summary_behavior                = false; %Summary of descriptive stats, 
 figures.summary_bootAvg                 = false; %Requires options.figures.trial_avg_dFF = true;
 figures.summary_bootAvg_longitudinal    = false; 
 figures.summary_timeAvg_longitudinal    = false; 
+figures.summary_dff_heatmap_bySession   = false; 
 figures.summary_selectivity_heatmap     = false; %Heatmap of time- or position-locked selectivity
 figures.summary_selectivity_histogram   = false; %Histogram of time-locked selectivity
 figures.summary_modulation				= false; %Box/line plots of selectivity results grouped by rule/learning stage for comparison
@@ -117,11 +119,12 @@ mat_file.results.encoding       = @(idx, mdlName) fullfile(dirs.results, expData
 mat_file.results.encoding_cell  = @(idx, mdlName, cellID) fullfile(dirs.results, expData(idx).sub_dir,...
                                     strjoin(['encodingMdl-', mdlName, '-cell', cellID, '.mat'], ''));
 %Aggregated by subject
-mat_file.summary.imgBehavior        = @(subjID) fullfile(dirs.summary, subjID, 'imgBehavior.mat'); %Behavior from imaging sessions
+mat_file.summary.imgBehavior    = @(subjID) fullfile(dirs.summary, subjID, 'imgBehavior.mat'); %Behavior from imaging sessions
 mat_file.summary.behavior       = @(subjID) fullfile(dirs.summary, subjID, 'behavior.mat');
-mat_file.summary.trialAvgFluo    = @(subjID) fullfile(dirs.summary, subjID, 'trialAvgFluo.mat');
-mat_file.summary.psyTrack        = @(subjID) fullfile(dirs.summary, subjID, 'psyTrack.mat');
-mat_file.summary.encoding        = @(subjID, mdlName) fullfile(dirs.summary, subjID,...
+mat_file.summary.trialDFF       = @(subjID) fullfile(dirs.summary, subjID, 'trialDFF.mat');
+mat_file.summary.trialAvgFluo   = @(subjID) fullfile(dirs.summary, subjID, 'trialAvgFluo.mat'); 
+mat_file.summary.psyTrack       = @(subjID) fullfile(dirs.summary, subjID, 'psyTrack.mat');
+mat_file.summary.encoding       = @(subjID, mdlName) fullfile(dirs.summary, subjID,...
                                     strjoin(['encodingMdl-', mdlName, '.mat'], ''));
 mat_file.summary.neuroBehCorr    = @(subjID, mdlName) fullfile(dirs.summary, subjID,... 
                                     strjoin(['neuroBehCorr-', mdlName, '.mat'], ''));
@@ -157,7 +160,7 @@ params.bootAvg.nReps            = 1000; %Number of bootstrap replicates
 params.bootAvg.CI               = 90; %Confidence interval as decimal
 params.bootAvg.subtractBaseline = false;
 params.bootAvg.smoothWin        = 6; %Smoothing window in samples for peak finding, averaging, etc.
-params.bootAvg.avgWin           = 3; %Time interval (s) post-cue, or surrounding peak, for averaging
+params.bootAvg.avgWin           = 1; %Time interval (s) post-cue, or surrounding peak, for averaging
 params.bootAvg                  = specBootAvgParams_plt(params.bootAvg); %params.bootAvg.trigger(1:3) = "start","firstcue","outcome", etc...
 
 % Kinematic correlates
@@ -298,10 +301,49 @@ P.shadeOffset = 0.5;
 P.fontSize = 14;
 
 i=1;
-P.comparisons(i).title      = "Cue vs. Reward Response Across Sessions"; 
-P.comparisons(i).name       = "csPlus-reward"; 
-P.comparisons(i).trigger    = ["firstCue", "outcome"]; %remember to specify trialType=csPlus_rewarded for both cue and outcome response analysis
-P.comparisons(i).trialType  = ["csPlus", "rewarded_csPlus"]; %temp
-P.comparisons(i).colors     = {colors.data, colors.rewarded}; %temp
+% P.comparisons(i).title      = "Cue vs Reward Response Across Sessions"; 
+% P.comparisons(i).name       = "csPlus-reward"; 
+% P.comparisons(i).labels     = ["CS+", "CS-"]; 
+% P.comparisons(i).trigger    = ["firstCue", "outcome"]; %remember to specify trialType=csPlus_rewarded for both cue and outcome response analysis
+% P.comparisons(i).trialType  = ["csPlus", "rewarded_csPlus"]; 
+% P.comparisons(i).colors     = {colors.data, colors.rewarded};
+% i=i+1;
+% P.comparisons(i).title      = "CS+ vs CS- Response Across Sessions"; 
+% P.comparisons(i).name       = "csPlus-csMinus"; 
+% P.comparisons(i).labels     = ["CS+", "CS-"]; 
+% P.comparisons(i).trigger    = ["firstCue", "firstCue"]; %remember to specify trialType=csPlus_rewarded for both cue and outcome response analysis
+% P.comparisons(i).trialType  = ["csPlus", "csMinus"]; 
+% P.comparisons(i).colors     = {colors.rewarded, colors.unrewarded}; 
+% i=i+1;
+P.comparisons(i).title      = "CS Response Across Sessions"; 
+P.comparisons(i).name       = "allCS"; 
+P.comparisons(i).labels     = ["tactileCS", "visualCS", "leftCS", "rightCS"]; 
+P.comparisons(i).trigger    = ["firstCue", "firstCue","firstCue", "firstCue"]; %remember to specify trialType=csPlus_rewarded for both cue and outcome response analysis
+P.comparisons(i).trialType  = ["tactileCS", "visualCS", "leftCS", "rightCS"]; 
+P.comparisons(i).colors     = {colors.tactile, colors.visual, colors.left, colors.right2}; 
 
 params.figs.summaryTimeAvgLongitudinal = P; 
+clearvars P
+
+%Summary heatmap of dF/F in all trials of each session
+P.lineWidth = 10;
+P.fontSize = 12;
+
+i=1;
+P.title(i)          = "Start of Trial";
+P.trigger(i)        = "start";
+P.trialTypes{i}     = ["forward"];
+P.colors{i}         = {colors.gray2};
+
+i=i+1;
+P.title(i)          = "CS Onset";
+P.trigger(i)        = "firstCue";
+P.trialTypes{i}     = ["csPlus", "csMinus"];
+P.colors{i}         = {colors.csPlus, colors.csMinus};
+i=i+1;
+P.title(i)          = "Outcome Onset";
+P.trigger(i)        = "outcome";
+P.trialTypes{i}     = ["csPlus","csMinus","noCues"];
+P.colors{i}         = {colors.csPlus, colors.csMinus, colors.noCues};
+
+params.figs.summaryHeatmapTrialDFF = P;
