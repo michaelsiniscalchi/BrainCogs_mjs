@@ -13,13 +13,20 @@ trialTypes = params.trialTypes;
 
 for i = 1:numel(events)
     for j = 1:numel(date)
-        figs(i,j) = figure("Name", strjoin(["trialDFF", events(i), string(date(j),"yyMMdd"), cellID],'-'),... %Maybe include subjectID as well
-            "Position",[100,100,400,800]);
 
+        %Check if event occurred on date(j)
+        img = cellStruct.(events(i)){j};
+        if all(isnan(img(:)))
+            continue
+        end
+        %Initialize figure
+        figs(i,j) = figure("Name", strjoin(["trialDFF", events(i), trialTypes{i}, string(date(j),"yyMMdd"), cellID],'-'),... %Maybe include subjectID as well
+            "Position",[100,100,400,800],"Visible",params.visible);
+        %Sort trialtypes and generate scaled image of data
         X = cellStruct.t;
         dataIdx = 0.5; %Initialize row idx for start of trialType(k)
         for k = 1:numel(trialTypes{i})
-            img = cellStruct.(events(i)){j};
+            
             nanIdx = all(isnan(img), 2);
             trialType = trialTypes{i}(k);
             trialMask = trials(j).(trialType)(:) & ~nanIdx; %Idx specified trials, removing any NaN rows in img data

@@ -328,22 +328,36 @@ clearvars P
 %Summary heatmap of dF/F in all trials of each session
 P.lineWidth = 10;
 P.fontSize = 12;
+P.visible = "off"; %Set figure visibility 
 
 i=1;
-P.title(i)          = "Start of Trial";
-P.trigger(i)        = "start";
-P.trialTypes{i}     = ["forward"];
-P.colors{i}         = {colors.gray2};
+% P.title(i)          = "Start of Trial";
+% P.trigger(i)        = "start";
+% P.trialTypes{i}     = ["forward"];
+% P.colors{i}         = {colors.gray};
+% 
+% i=i+1;
+% P.title(i)          = "CS Onset";
+% P.trigger(i)        = "firstCue";
+% P.trialTypes{i}     = ["csPlus", "csMinus"];
+% P.colors{i}         = {colors.csPlus, colors.csMinus};
+% 
+% i=i+1;
+% P.title(i)          = "CS Onset";
+% P.trigger(i)        = "firstCue";
+% P.trialTypes{i}     = ["tactileCS", "visualCS"];
+% P.colors{i}         = {colors.purple2, colors.blue2};
 
-i=i+1;
+% i=i+1;
 P.title(i)          = "CS Onset";
 P.trigger(i)        = "firstCue";
-P.trialTypes{i}     = ["csPlus", "csMinus"];
-P.colors{i}         = {colors.csPlus, colors.csMinus};
-i=i+1;
-P.title(i)          = "Outcome Onset";
-P.trigger(i)        = "outcome";
-P.trialTypes{i}     = ["csPlus","csMinus","noCues"];
-P.colors{i}         = {colors.csPlus, colors.csMinus, colors.noCues};
+P.trialTypes{i}     = ["leftCS", "rightCS"];
+P.colors{i}         = {colors.left, colors.right};
+
+% i=i+1;
+% P.title(i)          = "Outcome Onset";
+% P.trigger(i)        = "outcome";
+% P.trialTypes{i}     = ["csPlus","csMinus","noCS"];
+% P.colors{i}         = {colors.csPlus, colors.csMinus, colors.noCues};
 
 params.figs.summaryHeatmapTrialDFF = P;
